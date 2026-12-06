@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Arbeitsblätter">
+<title>Arbeitsblatt öffnen</title>
+<!-- Generischer Öffner: enthält kein Unterrichtsmaterial und speichert nichts außerhalb des Geräts.
+     Er lädt ein interaktives Arbeitsblatt (HTML-Datei aus der Dateien-App) und führt es hier in Safari aus,
+     weil die Vorschau der Dateien-App kein JavaScript ausführt. Einmal auf einer HTTPS-Adresse ablegen. -->
+<style>
+body{margin:0;font-family:"Avenir Next",Avenir,"Helvetica Neue",Arial,sans-serif;background:#F6F7FB;color:#14213D;font-size:19px}
+.k{max-width:620px;margin:40px auto;padding:26px;background:#fff;border-radius:18px;box-shadow:0 2px 10px rgba(20,33,61,.12);border-top:8px solid #FFCC00}
+h1{color:#003399;font-size:28px;margin-top:0}
+label.w{display:block;text-align:center;background:#003399;color:#fff;font-weight:600;padding:16px;border-radius:12px;cursor:pointer;margin:16px 0}
+input[type=file]{display:none}
+button{font:inherit;font-weight:600;padding:12px 16px;border-radius:12px;border:2px solid #003399;background:#fff;color:#003399;width:100%;margin:6px 0;text-align:left}
+.k small{color:#56627A;display:block;margin-top:14px;line-height:1.4}
+#fehler{color:#B3261E;font-weight:600}
+</style>
+</head>
+<body>
+<div class="k">
+  <h1>Arbeitsblatt öffnen</h1>
+  <p>Wähle die Arbeitsblatt-Datei aus, die du gespeichert hast (Endung <b>.html</b>).</p>
+  <label class="w" for="datei">📂 Datei auswählen</label>
+  <input type="file" id="datei" accept=".html,.htm,text/html">
+  <p id="fehler" hidden></p>
+  <div id="zuletzt"></div>
+  <small>Deine Eingaben bleiben auf diesem Gerät. Tipp: Lege diese Seite über „Teilen → Zum Home-Bildschirm“ ab, dann findest du sie schnell wieder und dein Arbeitsstand bleibt sicher gespeichert.</small>
+</div>
+<script>
+(function () {
+  var KEY = 'abo:blaetter';
+  function liste() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+  function oeffnen(html) { document.open(); document.write(html); document.close(); }
+  function titel(html) { var m = html.match(/<title>([^<]*)<\/title>/i); return m ? m[1] : 'Arbeitsblatt'; }
+  function merken(html) {
+    var t = titel(html), l = liste().filter(function (b) { return b.titel !== t; });
+    l.unshift({ titel: t, html: html, zeit: new Date().toISOString() });
+    while (l.length) { try { localStorage.setItem(KEY, JSON.stringify(l)); break; } catch (e) { l.pop(); } }
+  }
+  document.getElementById('datei').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var html = String(r.result);
+      if (html.indexOf('id="ab-meta"') < 0) { var e = document.getElementById('fehler'); e.textContent = 'Das ist kein interaktives Arbeitsblatt.'; e.hidden = false; return; }
+      merken(html); oeffnen(html);
+    };
+    r.readAsText(f, 'utf-8');
+  });
+  var l = liste(), z = document.getElementById('zuletzt');
+  if (l.length) {
+    var p = document.createElement('p'); p.textContent = 'Zuletzt geöffnet – hier weiterarbeiten:'; z.appendChild(p);
+    l.slice(0, 6).forEach(function (b) {
+      var k = document.createElement('button'); k.type = 'button'; k.textContent = '▶ ' + b.titel;
+      k.onclick = function () { oeffnen(b.html); }; z.appendChild(k);
+    });
+  }
+})();
+</script>
+</body>
+</html>
