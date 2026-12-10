@@ -19,6 +19,9 @@ input[type=file]{display:none}
 button{font:inherit;font-weight:600;padding:12px 16px;border-radius:12px;border:2px solid #003399;background:#fff;color:#003399;width:100%;margin:6px 0;text-align:left}
 .k small{color:#56627A;display:block;margin-top:14px;line-height:1.4}
 #fehler{color:#B3261E;font-weight:600}
+.z{display:flex;gap:8px;align-items:stretch}
+.z button.o{flex:1}
+.z button.x{width:auto;flex:none;text-align:center;border-color:#B3261E;color:#B3261E;padding:12px 14px}
 </style>
 </head>
 <body>
@@ -56,8 +59,20 @@ button{font:inherit;font-weight:600;padding:12px 16px;border-radius:12px;border:
   if (l.length) {
     var p = document.createElement('p'); p.textContent = 'Zuletzt geöffnet – hier weiterarbeiten:'; z.appendChild(p);
     l.slice(0, 6).forEach(function (b) {
-      var k = document.createElement('button'); k.type = 'button'; k.textContent = '▶ ' + b.titel;
-      k.onclick = function () { oeffnen(b.html); }; z.appendChild(k);
+      var zeile = document.createElement('div'); zeile.className = 'z';
+      var k = document.createElement('button'); k.type = 'button'; k.className = 'o'; k.textContent = '▶ ' + b.titel;
+      k.onclick = function () { oeffnen(b.html); };
+      // Entfernen mit Rückfrage: nimmt das Blatt nur aus dieser Liste. Die Antworten bleiben auf dem Gerät
+      // und kommen wieder („Weiterarbeiten?“), wenn die Datei erneut geöffnet wird.
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '🗑';
+      x.title = 'Aus der Liste entfernen'; x.setAttribute('aria-label', 'Aus der Liste entfernen: ' + b.titel);
+      x.onclick = function () {
+        if (!confirm('„' + b.titel + '“ aus der Liste entfernen?\n\nDeine Antworten bleiben gespeichert. Wenn du die Datei später wieder öffnest, kannst du weiterarbeiten.')) return;
+        var rest = liste().filter(function (e) { return e.titel !== b.titel; });
+        try { localStorage.setItem(KEY, JSON.stringify(rest)); } catch (e) {}
+        location.reload();
+      };
+      zeile.appendChild(k); zeile.appendChild(x); z.appendChild(zeile);
     });
   }
 })();
