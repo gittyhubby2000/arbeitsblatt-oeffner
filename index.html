@@ -22,6 +22,8 @@ input[type=file]{display:none}
 button{font:inherit;font-weight:600;padding:12px 16px;border-radius:12px;border:2px solid #003399;background:#fff;color:#003399;width:100%;margin:6px 0;text-align:left}
 .k small{color:#56627A;display:block;margin-top:14px;line-height:1.4}
 #fehler{color:#B3261E;font-weight:600}
+#offline{font-size:17px;font-weight:600;padding:10px 14px;border-radius:12px;background:#FFF5CC}
+#offline.ok{background:#E3F4E6;color:#1B5E20}
 .z{display:flex;gap:8px;align-items:stretch}
 .z button.o{flex:1}
 .z button.x{width:auto;flex:none;text-align:center;border-color:#B3261E;color:#B3261E;padding:12px 14px}
@@ -35,6 +37,7 @@ button{font:inherit;font-weight:600;padding:12px 16px;border-radius:12px;border:
   <input type="file" id="datei" accept=".html,.htm,text/html">
   <p id="fehler" hidden></p>
   <div id="zuletzt"></div>
+  <p id="offline" hidden></p>
   <small>Deine Eingaben bleiben auf diesem Gerät. Tipp: Lege diese Seite über „Teilen → Zum Home-Bildschirm“ ab, dann findest du sie schnell wieder und dein Arbeitsstand bleibt sicher gespeichert.</small>
 </div>
 <script>
@@ -77,6 +80,25 @@ button{font:inherit;font-weight:600;padding:12px 16px;border-radius:12px;border:
       };
       zeile.appendChild(k); zeile.appendChild(x); z.appendChild(zeile);
     });
+  }
+  // Offline-Start: sw.js legt diese Seite auf dem Gerät ab. Die Anzeige sagt, ob das schon geklappt hat.
+  var o = document.getElementById('offline');
+  function zeige(text, ok) { o.textContent = text; o.className = ok ? 'ok' : ''; o.hidden = false; }
+  var alsApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if ('serviceWorker' in navigator && window.caches) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+    var n = 0, uhr = setInterval(function () {
+      caches.match(new URL('./', location.href).href).then(function (da) {
+        if (da && navigator.serviceWorker.controller) {
+          clearInterval(uhr);
+          if (alsApp) zeige('✓ Bereit – funktioniert auch ohne Internet.', true);
+          // Safari und das Symbol speichern getrennt: Wer hier schon begonnen hat, soll hier weiterarbeiten.
+          else if (l.length) zeige('✓ Bereit. Du hast hier in Safari schon ein Blatt geöffnet – arbeite auch hier weiter.', true);
+          else zeige('✓ Geladen. Lege die Seite jetzt auf den Home-Bildschirm und öffne sie dort einmal.', false);
+        } else if (++n === 4) zeige('Wird für den Start ohne Internet vorbereitet … Bitte kurz offen lassen.', false);
+        else if (n === 40) zeige('Noch nicht bereit: Das Internet ist zu langsam. Lass die Seite offen oder öffne sie später noch einmal.', false);
+      });
+    }, 500);
   }
 })();
 </script>
